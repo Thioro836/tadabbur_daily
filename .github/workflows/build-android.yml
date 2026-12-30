@@ -22,8 +22,9 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'   # ton numéro
           channel: stable
-          cache: true # ✅ active le cache Flutter
+          cache: true
 
       - name: Flutter doctor
         run: flutter doctor -v
