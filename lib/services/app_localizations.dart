@@ -54,6 +54,7 @@ class AppLocalizations {
       'cleanDataMessage':
           'Supprimer les méditations de plus de 90 jours ?\n\nLes favoris ne seront pas affectés.',
       'cancel': 'Annuler',
+      'exportFirst': 'Exporter d\'abord',
       'delete': 'Supprimer',
       'entriesDeleted': '🗑️ {{count}} entrée(s) supprimée(s)',
       'deleteAll': 'Tout supprimer',
@@ -131,6 +132,7 @@ class AppLocalizations {
       'cleanDataMessage':
           'Delete meditations older than 90 days?\n\nFavorites will not be affected.',
       'cancel': 'Cancel',
+      'exportFirst': 'Export first',
       'delete': 'Delete',
       'entriesDeleted': '🗑️ {{count}} entry(ies) deleted',
       'deleteAll': 'Delete all',
