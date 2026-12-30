@@ -14,6 +14,9 @@ import 'package:tadabbur_daily/services/storage_service.dart';
 import 'package:tadabbur_daily/main.dart';
 import 'package:tadabbur_daily/services/language_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:tadabbur_daily/widgets/french_tafsir_section.dart';
+import 'package:tadabbur_daily/widgets/translation_notes.dart';
+import 'package:tadabbur_daily/widgets/translation_text.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -250,14 +253,15 @@ class _HomeScreenState extends State<HomeScreen> {
       _verseFuture = Future.value(verse);
     });
   }
+
   Future<void> _openTafsir(Verse verse) async {
-  final url = Uri.parse(
-    'https://quran.com/${verse.surahNumber}/${verse.verseNumber}'
-  );
-  if (await canLaunchUrl(url)) {
-    await launchUrl(url, mode: LaunchMode.externalApplication);
+    final url = Uri.parse(
+      'https://quran.com/${verse.surahNumber}/${verse.verseNumber}',
+    );
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    }
   }
-}
 
   // Widget skeleton pour le chargement
   Widget _buildShimmerSkeleton(LanguageProvider? localizations) {
@@ -397,36 +401,30 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations?.get('homeTitle') ?? 'Verset du jour'),
-       actions: [
-  PopupMenuButton<String>(
-    icon: const Icon(Icons.language, color: Colors.white),
-    onSelected: (value) async {
-      if (value == _language) return;
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.language, color: Colors.white),
+            onSelected: (value) async {
+              if (value == _language) return;
 
-      await appState?.changeLanguage(value);
+              await appState?.changeLanguage(value);
 
-      setState(() {
-        _language = value;
-      });
+              setState(() {
+                _language = value;
+              });
 
-      _loadVerse();
-    },
-    itemBuilder: (context) => const [
-      PopupMenuItem(
-        value: 'fr',
-        child: Text('Français'),
-      ),
-      PopupMenuItem(
-        value: 'en',
-        child: Text('English'),
-      ),
-    ],
-  ),
-  IconButton(
-    onPressed: () => _showSurahPicker(localizations),
-    icon: const Icon(Icons.search, color: Colors.white),
-  ),
-],
+              _loadVerse();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'fr', child: Text('Français')),
+              PopupMenuItem(value: 'en', child: Text('English')),
+            ],
+          ),
+          IconButton(
+            onPressed: () => _showSurahPicker(localizations),
+            icon: const Icon(Icons.search, color: Colors.white),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -523,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   SizedBox(height: 12),
                                   Text(
                                     verse.translation,
-                                    textAlign: TextAlign.center,
+                                
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontStyle: FontStyle.italic,
@@ -532,6 +530,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                           .onSurface
                                           .withAlpha((0.85 * 255).round()),
                                     ),
+                                  ),
+                                  TranslationNotes(
+                                    key: ValueKey(
+                                      '${verse.globalVerseNumber}-$_language',
+                                    ),
+                                    sura: verse.surahNumber,
+                                    aya: verse.verseNumber,
+                                    language: _language,
                                   ),
                                   SizedBox(height: 16),
                                   // Bouton Audio centré
@@ -582,17 +588,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                           await _toggleFavorite(verse);
                                         },
                                       ),
-                                       SizedBox(width: 16),
+                                      SizedBox(width: 16),
                                       Center(
-                                      child: TextButton.icon(
-                                        icon: Icon(Icons.menu_book, color: Colors.teal[700]),
-                                        label: Text(
-                                          'Lire le Tafsir',
-                                          style: TextStyle(color: Colors.teal[700]),
+                                        child: TextButton.icon(
+                                          icon: Icon(
+                                            Icons.menu_book,
+                                            color: Colors.teal[700],
+                                          ),
+                                          label: Text(
+                                           _language == 'en' ? 'Read Tafsir' : 'Lire le Tafsir',
+                                            style: TextStyle(
+                                              color: Colors.teal[700],
+                                            ),
+                                          ),
+                                          onPressed: () => _openTafsir(verse),
                                         ),
-                                        onPressed: () => _openTafsir(verse),
                                       ),
-                                    ),
                                       SizedBox(width: 16),
                                       IconButton(
                                         icon: Icon(
@@ -641,6 +652,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     ],
                                   ),
+                                  if (_language == 'fr')
+                                    FrenchTafsirSection(
+                                      key: ValueKey(verse.globalVerseNumber),
+                                      sura: verse.surahNumber,
+                                      aya: verse.verseNumber,
+                                    ),
                                 ],
                               ),
                             ),
@@ -672,7 +689,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             child: Text(
-                              localizations?.get('journal') ?? 'Méditer',
+                              localizations?.get('meditate') ??
+                                  'Méditer ce verset',
                             ),
                           ),
                         ],

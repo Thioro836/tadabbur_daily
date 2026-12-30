@@ -180,6 +180,7 @@ class StorageService {
         favorites.add(box.get(key));
       } else if (!key.toString().startsWith('selected_') &&
           key != 'notifications_enabled' &&
+          key != 'daily_verse' &&
           key != 'dark_mode_enabled') {
         entries.add(box.get(key));
       }
@@ -195,41 +196,38 @@ class StorageService {
   }
 
   // Nettoyer les données plus anciennes que X jours (par défaut 90 jours)
+  // Supprime les méditations plus anciennes que X jours
   Future<int> deleteEntriesOlderThan({int days = 90}) async {
     final box = await _getBox();
-    int deletedCount = 0;
     final cutoffDate = DateTime.now().subtract(Duration(days: days));
 
-    final keysToDelete = <String>[];
-    for (var key in box.keys) {
-      if (!key.toString().startsWith('fav_') &&
-          key != 'selected_language' &&
-          key != 'notifications_enabled' &&
-          key != 'dark_mode_enabled') {
-        try {
-          final entryDate = DateTime.parse(key.toString());
-          if (entryDate.isBefore(cutoffDate)) {
-            keysToDelete.add(key.toString());
-          }
-        } catch (e) {
-          // Ignorer les clés qui ne sont pas des dates valides
-        }
+    final keysToDelete = box.keys.where((key) {
+      // Ni les favoris, ni le verset du jour
+      if (key.toString().startsWith('fav_') || key == 'daily_verse') {
+        return false;
       }
-    }
+      final value = box.get(key);
+      if (value is! Map) return false; // réglages
 
-    for (var key in keysToDelete) {
-      await box.delete(key);
-      deletedCount++;
-    }
+      final date = DateTime.tryParse('${value['date']}');
+      return date != null && date.isBefore(cutoffDate);
+    }).toList();
 
-    return deletedCount;
+    await box.deleteAll(keysToDelete);
+    return keysToDelete.length;
   }
 
   // Supprimer toutes les données
-  Future<void> deleteAllData() async {
-    final box = await _getBox();
-    await box.clear();
-  }
+ Future<void> deleteAllData() async {
+  final box = await _getBox();
+  const settings = {
+    'selected_language',
+    'notifications_enabled',
+    'dark_mode_enabled',
+  };
+  await box.deleteAll(
+      box.keys.where((key) => !settings.contains(key)).toList());
+}
 
   // Obtenir des statistiques sur les données stockées
   Future<Map<String, dynamic>> getStorageStats() async {
@@ -244,10 +242,11 @@ class StorageService {
         favoritesCount++;
       } else if (!key.toString().startsWith('selected_') &&
           key != 'notifications_enabled' &&
+          key != 'daily_verse' &&
           key != 'dark_mode_enabled') {
         entriesCount++;
         try {
-          final entryDate = DateTime.parse(key.toString());
+          final entryDate = DateTime.parse(key.toString().split('_').first);
           oldestEntry ??= entryDate;
           if (entryDate.isBefore(oldestEntry)) {
             oldestEntry = entryDate;

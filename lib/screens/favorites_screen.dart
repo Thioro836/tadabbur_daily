@@ -2,8 +2,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:tadabbur_daily/services/storage_service.dart';
 import 'package:tadabbur_daily/main.dart';
+import 'package:tadabbur_daily/services/storage_service.dart';
+import 'package:tadabbur_daily/utils/format.dart';
+import 'package:tadabbur_daily/widgets/translation_notes.dart';
 
 class FavoriteScreen extends StatefulWidget {
   const FavoriteScreen({super.key});
@@ -13,148 +15,158 @@ class FavoriteScreen extends StatefulWidget {
 }
 
 class _FavoriteScreenState extends State<FavoriteScreen> {
-  final StorageService _storageService = StorageService();
-  late Future<List<Map<String, dynamic>>> _entries;
+  final StorageService _storage = StorageService();
+  List<Map<String, dynamic>>? _favorites;
 
   @override
   void initState() {
     super.initState();
-    _entries = _storageService.getAllFavorites();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = List<Map<String, dynamic>>.of(
+      await _storage.getAllFavorites(),
+    );
+    list.sort(
+      (a, b) => (a['globalVerseNumber'] as int).compareTo(
+        b['globalVerseNumber'] as int,
+      ),
+    );
+    if (mounted) setState(() => _favorites = list);
+  }
+
+  Future<void> _remove(Map<String, dynamic> entry, bool en) async {
+    final messenger = ScaffoldMessenger.of(context);
+    // Retrait immédiat : Dismissible l'exige.
+    setState(() => _favorites!.remove(entry));
+    await _storage.deleteFavorite(entry['globalVerseNumber']);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(en ? 'Favorite removed' : 'Favori retiré'),
+        action: SnackBarAction(
+          label: en ? 'Undo' : 'Annuler',
+          onPressed: () async {
+            await _storage.saveFavorite(entry);
+            await _load();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _open(Map<String, dynamic> e) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${e['surahNameEnglish']} '
+              '(${e['surahNumber']}:${e['verseNumber']})',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '${e['arabicText']}',
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
+              style: GoogleFonts.amiri(fontSize: 26, height: 2),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '${e['translation']}',
+          
+              style: const TextStyle(fontSize: 16, height: 1.5),
+            ),
+            TranslationNotes(
+              sura: e['surahNumber'],
+              aya: e['verseNumber'],
+              language: isEnglish(TadabburApp.of(context)?.languageProvider)
+                  ? 'en'
+                  : 'fr',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = TadabburApp.of(context);
-    final localizations = appState?.languageProvider;
+    final loc = TadabburApp.of(context)?.languageProvider;
+    final en = isEnglish(loc);
+    final favorites = _favorites;
+
+    // Regroupement par sourate (la liste est déjà triée).
+    final groups = <int, List<Map<String, dynamic>>>{};
+    for (final f in favorites ?? <Map<String, dynamic>>[]) {
+      groups.putIfAbsent(f['surahNumber'] as int, () => []).add(f);
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations?.get('favoritesTitle') ?? 'Mes Favoris'),
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FutureBuilder<List<Map<String, dynamic>>>(
-                future: _entries,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return CircularProgressIndicator();
-                  }
-                  if (snapshot.hasError) {
-                    return Text(localizations?.get('error') ?? 'Erreur !');
-                  }
-                  final historique = snapshot.data!;
-                  if (historique.isEmpty) {
-                    return Center(
-                      child: Text(
-                        localizations?.get('noFavorites') ??
-                            'Aucun favori pour le moment ⭐',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16),
+      appBar: AppBar(title: Text(loc?.get('favoritesTitle') ?? 'Mes Favoris')),
+      body: favorites == null
+          ? const Center(child: CircularProgressIndicator())
+          : favorites.isEmpty
+          ? Center(
+              child: Text(
+                loc?.get('noFavorites') ?? 'Aucun favori pour le moment ⭐',
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                for (final group in groups.entries)
+                  Card(
+                    key: ValueKey(group.key),
+                    clipBehavior: Clip.antiAlias,
+                    child: ExpansionTile(
+                      shape: const Border(),
+                      title: Text(
+                        '${group.value.first['surahNameEnglish']}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                    );
-                  }
-                  return Column(
-                    children: [
-                      SizedBox(height: 20),
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        itemCount: historique.length,
-                        itemBuilder: (context, index) {
-                          final entry = historique[index];
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${entry['surahNameEnglish']} (${entry['surahNameArabic']})',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.favorite,
-                                          color: Colors.red,
-                                        ),
-                                        onPressed: () async {
-                                          final messenger =
-                                              ScaffoldMessenger.of(context);
-                                          final label =
-                                              localizations?.get(
-                                                'favoriteRemoved',
-                                              ) ??
-                                              'Favori supprimé 💔';
-                                          await _storageService.deleteFavorite(
-                                            entry['globalVerseNumber'],
-                                          );
-                                          setState(() {
-                                            _entries = _storageService
-                                                .getAllFavorites();
-                                          });
-                                          if (mounted) {
-                                            messenger.showSnackBar(
-                                              SnackBar(content: Text(label)),
-                                            );
-                                          }
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    '${entry['arabicText']}',
-                                    textAlign: TextAlign.center,
-                                    textDirection: TextDirection.rtl,
-                                    style: GoogleFonts.amiri(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w600,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                      height: 1.8,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    '${entry['translation']}',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontStyle: FontStyle.italic,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withAlpha((0.85 * 255).round()),
-                                    ),
-                                  ),
-                                ],
+                      subtitle: Text(
+                        '${group.value.length} '
+                        '${loc?.get('verses') ?? 'versets'}',
+                      ),
+                      children: [
+                        for (final e in group.value)
+                          Dismissible(
+                            key: ValueKey(e['globalVerseNumber']),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                              color: Colors.red,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 20),
+                              child: const Icon(
+                                Icons.delete,
+                                color: Colors.white,
                               ),
                             ),
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+                            onDismissed: (_) => _remove(e, en),
+                            child: ListTile(
+                              leading: Text('${e['verseNumber']}'),
+                              title: Text(
+                                '${e['translation']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () => _open(e),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

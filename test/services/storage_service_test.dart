@@ -1,138 +1,101 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tadabbur_daily/services/storage_service.dart';
 
+String day(int daysAgo) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day - daysAgo)
+      .toIso8601String()
+      .split('T')[0];
+}
+
 void main() {
-  group('StorageService Unit Tests (Simplified)', () {
-    late StorageService storageService;
+  late Directory dir;
+  final storage = StorageService();
 
-    setUp(() {
-      storageService = StorageService();
-    });
+  // Une base vide et temporaire pour chaque test.
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('hive_test');
+    Hive.init(dir.path);
+  });
 
-    test('StorageService should be instantiable', () {
-      expect(storageService, isNotNull);
-    });
+  tearDown(() async {
+    await Hive.close();
+    await dir.delete(recursive: true);
+  });
 
-    test('StorageService has saveLanguage method', () {
-      expect(storageService.saveLanguage, isNotNull);
-    });
+  Future<void> addEntry(int daysAgo, {int verse = 1}) => storage.saveEntry(
+        date: day(daysAgo),
+        reflection: 'r',
+        identification: 'i',
+        invocation: 'd',
+        globalVerseNumber: verse,
+      );
 
-    test('StorageService has getLanguage method', () {
-      expect(storageService.getLanguage, isNotNull);
-    });
+  Map<String, dynamic> favorite(int verse) =>
+      {'globalVerseNumber': verse, 'translation': 't'};
 
-    test('StorageService has saveEntry method', () {
-      expect(storageService.saveEntry, isNotNull);
-    });
+  test('une méditation enregistrée se relit', () async {
+    await addEntry(0, verse: 262);
+    final entries = await storage.getAllEntries();
+    expect(entries, hasLength(1));
+    expect(entries.single['globalVerseNumber'], 262);
+    expect(entries.single['reflection'], 'r');
+  });
 
-    test('StorageService has getEntry method', () {
-      expect(storageService.getEntry, isNotNull);
-    });
+  test('ajouter puis retirer un favori', () async {
+    await storage.saveFavorite(favorite(1));
+    await storage.saveFavorite(favorite(262));
+    await storage.deleteFavorite(1);
 
-    test('StorageService has getAllEntries method', () {
-      expect(storageService.getAllEntries, isNotNull);
-    });
+    final favorites = await storage.getAllFavorites();
+    expect(favorites.map((f) => f['globalVerseNumber']), [262]);
+  });
 
-    test('StorageService has saveFavorite method', () {
-      expect(storageService.saveFavorite, isNotNull);
-    });
+  test('le nettoyage garde les récentes et les favoris', () async {
+    await addEntry(0);
+    await addEntry(120, verse: 2);
+    await storage.saveFavorite(favorite(2));
 
-    test('StorageService has getAllFavorites method', () {
-      expect(storageService.getAllFavorites, isNotNull);
-    });
+    expect(await storage.deleteEntriesOlderThan(days: 90), 1);
+    expect(await storage.getAllEntries(), hasLength(1));
+    expect(await storage.getAllFavorites(), hasLength(1));
+  });
 
-    test('StorageService has getDarkMode method', () {
-      expect(storageService.getDarkMode, isNotNull);
-    });
+  test('tout supprimer vide les méditations et les favoris', () async {
+    await addEntry(0);
+    await storage.saveFavorite(favorite(1));
+    await storage.deleteAllData();
 
-    test('StorageService has saveDarkMode method', () {
-      expect(storageService.saveDarkMode, isNotNull);
-    });
+    expect(await storage.getAllEntries(), isEmpty);
+    expect(await storage.getAllFavorites(), isEmpty);
+  });
 
-    test('StorageService has calculateStreak method', () {
-      expect(storageService.calculateStreak, isNotNull);
-    });
+  test('le mode sombre est mémorisé', () async {
+    await storage.saveDarkMode(true);
+    expect(await storage.getDarkMode(), isTrue);
+  });
 
-    test('StorageService calculateStreak with empty list returns 0', () {
-      final streak = storageService.calculateStreak([]);
-      expect(streak, 0);
-    });
+  test('la série compte les jours consécutifs', () async {
+    for (final d in [0, 1, 2, 5]) {
+      await addEntry(d, verse: d + 1);
+    }
+    expect(storage.calculateStreak(await storage.getAllEntries()), 3);
+  });
 
-    test('StorageService calculateStreak logic validation', () {
-      // Since we can't test with Hive data, validate the method exists
-      // and would work with the right structure
-      expect(storageService.calculateStreak([]), 0);
-    });
+  test('la série vaut 0 sans méditation', () {
+    expect(storage.calculateStreak([]), 0);
+  });
 
-    // ---- Nouvelles méthodes v6 ----
-
-    test('StorageService has exportData method', () {
-      expect(storageService.exportData, isNotNull);
-    });
-
-    test('StorageService has deleteEntriesOlderThan method', () {
-      expect(storageService.deleteEntriesOlderThan, isNotNull);
-    });
-
-    test('StorageService has deleteAllData method', () {
-      expect(storageService.deleteAllData, isNotNull);
-    });
-
-    test('StorageService has getStorageStats method', () {
-      expect(storageService.getStorageStats, isNotNull);
-    });
-
-    test('StorageService has deleteFavorite method', () {
-      expect(storageService.deleteFavorite, isNotNull);
-    });
-
-    test('StorageService has groupEntriesByMonth method', () {
-      expect(storageService.groupEntriesByMonth, isNotNull);
-    });
-
-    test(
-      'StorageService groupEntriesByMonth with empty list returns empty map',
-      () {
-        final result = storageService.groupEntriesByMonth([]);
-        expect(result, isEmpty);
-      },
-    );
-
-    test('StorageService groupEntriesByMonth groups correctly', () {
-      final entries = [
-        {'date': '2026-04-10', 'reflection': 'Test 1'},
-        {'date': '2026-04-12', 'reflection': 'Test 2'},
-        {'date': '2026-03-05', 'reflection': 'Test 3'},
-      ];
-      final result = storageService.groupEntriesByMonth(entries);
-
-      expect(result.keys.length, 2);
-      expect(result.containsKey('2026-04'), true);
-      expect(result.containsKey('2026-03'), true);
-      expect(result['2026-04']!.length, 2);
-      expect(result['2026-03']!.length, 1);
-    });
-
-    test('StorageService groupEntriesByMonth sorts months descending', () {
-      final entries = [
-        {'date': '2026-01-01', 'reflection': 'Jan'},
-        {'date': '2026-04-01', 'reflection': 'Apr'},
-        {'date': '2026-02-01', 'reflection': 'Feb'},
-      ];
-      final result = storageService.groupEntriesByMonth(entries);
-      final keys = result.keys.toList();
-
-      expect(keys[0], '2026-04'); // Plus récent en premier
-      expect(keys[1], '2026-02');
-      expect(keys[2], '2026-01');
-    });
-
-    test('StorageService has saveDailyVerse method', () {
-      expect(storageService.saveDailyVerse, isNotNull);
-    });
-
-    test('StorageService has getDailyVerse method', () {
-      expect(storageService.getDailyVerse, isNotNull);
-    });
+  test('groupe par mois, le plus récent en premier', () {
+    final result = storage.groupEntriesByMonth([
+      {'date': '2026-01-01'},
+      {'date': '2026-04-10'},
+      {'date': '2026-04-12'},
+    ]);
+    expect(result.keys.toList(), ['2026-04', '2026-01']);
+    expect(result['2026-04'], hasLength(2));
   });
 }

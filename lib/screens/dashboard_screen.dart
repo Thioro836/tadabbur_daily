@@ -4,6 +4,9 @@ import 'package:tadabbur_daily/models/verse.dart';
 import 'package:tadabbur_daily/services/storage_service.dart';
 import 'package:tadabbur_daily/screens/journal_screen.dart';
 import 'package:tadabbur_daily/main.dart';
+import 'package:tadabbur_daily/screens/entry_view_screen.dart';
+import 'package:tadabbur_daily/utils/format.dart';
+import 'package:tadabbur_daily/widgets/translation_notes.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -28,7 +31,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     var localizations,
   ) {
     final now = DateTime.now();
-    final days = <String>['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    final days = isEnglish(localizations)
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
     // Compter les méditations par jour sur les 7 derniers jours
     final List<double> values = List.generate(7, (i) {
@@ -112,25 +117,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Noms des mois en français
-  String _monthName(String monthKey) {
-    final months = {
-      '01': 'Janvier',
-      '02': 'Février',
-      '03': 'Mars',
-      '04': 'Avril',
-      '05': 'Mai',
-      '06': 'Juin',
-      '07': 'Juillet',
-      '08': 'Août',
-      '09': 'Septembre',
-      '10': 'Octobre',
-      '11': 'Novembre',
-      '12': 'Décembre',
-    };
-    final parts = monthKey.split('-');
-    return '${months[parts[1]] ?? parts[1]} ${parts[0]}';
-  }
+  // Noms des mois en français/anglais pour l'affichage groupé par mois
+  String _monthName(String monthKey, bool en) {
+  final parts = monthKey.split('-');
+  const fr = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  const eng = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+  return '${(en ? eng : fr)[int.parse(parts[1]) - 1]} ${parts[0]}';
+}
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +172,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       // Stats
                       Text(
-                        '🔥 Streak : ${_storageService.calculateStreak(historique)} jours',
+                        isEnglish(localizations)
+                            ? '🔥 Streak: ${_storageService.calculateStreak(historique)} day(s)'
+                            : '🔥 Série : ${_storageService.calculateStreak(historique)} jour(s)',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -186,7 +183,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       SizedBox(height: 10),
                       Text(
-                        '📖 Total méditations : ${historique.length}',
+                        isEnglish(localizations)
+                            ? '📖 Total meditations : ${historique.length}'
+                            : '📖 Total méditations : ${historique.length}',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -200,7 +199,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                       // Historique groupé par mois
                       Text(
-                        '📅 Historique',
+                        isEnglish(localizations)
+                            ? '📅 History'
+                            : '📅 Historique',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -208,7 +209,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       SizedBox(height: 10),
                       ...grouped.entries.map((monthGroup) {
-                        final monthLabel = _monthName(monthGroup.key);
+                       final monthLabel = _monthName(monthGroup.key, isEnglish(localizations));
                         final monthEntries = monthGroup.value;
                         return Card(
                           margin: EdgeInsets.only(bottom: 8),
@@ -221,7 +222,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 monthGroup.key == grouped.keys.first,
                             children: monthEntries.map((entry) {
                               return ListTile(
-                                title: Text(entry['date']),
+                                title: Text(
+                                  formatDate(
+                                    entry['date'],
+                                    isEnglish(localizations),
+                                  ),
+                                ),
                                 subtitle: Text(
                                   entry['reflection'],
                                   maxLines: 1,
@@ -235,11 +241,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       tooltip:
                                           localizations?.get('view') ??
                                           'Visualiser',
-                                      onPressed: () {
-                                        Navigator.push(
+                                      onPressed: () async {
+                                        await Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => JournalScreen(
+                                            builder: (_) => EntryViewScreen(
+                                              entry: entry,
                                               verse: Verse(
                                                 arabicText:
                                                     entry['arabicText'] ?? '',
@@ -258,19 +265,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                 globalVerseNumber:
                                                     entry['globalVerseNumber'],
                                               ),
-                                              initialReflection:
-                                                  entry['reflection'],
-                                              initialIdentification:
-                                                  entry['identification'],
-                                              initialInvocation:
-                                                  entry['invocation'],
-                                              existingEntryKey:
-                                                  '${entry['date']}_${entry['globalVerseNumber']}',
-                                              initialDate: entry['date'],
-                                              readOnly: true,
                                             ),
                                           ),
                                         );
+                                        if (mounted) {
+                                          setState(
+                                            () => _entries = _storageService
+                                                .getAllEntries(),
+                                          );
+                                        }
                                       },
                                     ),
                                     IconButton(

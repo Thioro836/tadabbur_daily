@@ -130,21 +130,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Supprimer les méditations de plus de 90 jours ?\n\n'
                   'Les favoris ne seront pas affectés.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(localizations?.get('cancel') ?? 'Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              localizations?.get('delete') ?? 'Supprimer',
-              style: TextStyle(color: Colors.red),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+                _exportData();
+              },
+              child: Text(
+                localizations?.get('exportFirst') ?? 'Exporter d\'abord',
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+            TextButton(
+              
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(localizations?.get('cancel') ?? 'Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                localizations?.get('delete') ?? 'Supprimer',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        ),
+      );
 
     if (confirmed == true) {
       final count = await _storageService.deleteEntriesOlderThan(days: 90);
@@ -174,12 +184,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          localizations?.get('deleteAllConfirm') ?? '⚠️ Tout supprimer',
+          localizations?.get('deleteAllConfirm') ?? '⚠️ Tout s  upprimer',
         ),
         content: Text(
           localizations?.get('deleteAllMessage') ??
               'Cette action est irréversible !\n\n'
-                  'Toutes vos méditations, favoris et paramètres seront supprimés.',
+                  'Toutes vos méditations, et vos favoris seront supprimés.',
         ),
         actions: [
           TextButton(
@@ -374,9 +384,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(
                     localizations?.get('verseSource') ?? 'Source des versets',
                   ),
-                  subtitle: Text(
-                    localizations?.get('verseSourceAPI') ??
-                        'API Al-Quran Cloud',
+                  subtitle: const Text(
+                    'Texte tiré de QuranEnc.com\n'
+                    '• Muhammad Hamidullah, version 1.0.5\n'
+                    '• Saheeh International, version 1.0.22\n'
+                    '• Al-Mukhtasar (français), Centre d\'études coraniques '
+                    '(Tafsir), version 1.0.0\n'
+                    'Audio : Mishary Alafasy (Al Quran Cloud)',
                   ),
                 ),
               ],

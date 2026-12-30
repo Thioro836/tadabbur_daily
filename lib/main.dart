@@ -9,6 +9,7 @@ import 'package:tadabbur_daily/services/notification_service.dart';
 import 'package:tadabbur_daily/services/storage_service.dart';
 import 'package:tadabbur_daily/services/language_provider.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 
 void main() {
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -26,7 +27,9 @@ void main() {
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: SelectableText(
-            'Erreur d\'affichage.\n\n${details.exception}\n\n${details.stack}',
+            kDebugMode
+                ? 'Erreur d\'affichage.\n\n${details.exception}\n\n${details.stack}'
+                : 'Une erreur est survenue. Redémarrez l\'application.',
             style: const TextStyle(color: Colors.red, fontSize: 14),
             textAlign: TextAlign.center,
           ),
@@ -52,7 +55,8 @@ void main() {
         try {
           await NotificationService.init().timeout(
             const Duration(seconds: 5),
-            onTimeout: () => throw TimeoutException('NotificationService init timeout'),
+            onTimeout: () =>
+                throw TimeoutException('NotificationService init timeout'),
           );
         } catch (e) {
           debugPrint('Erreur init notifications: $e');
@@ -172,7 +176,7 @@ class _TadabburAppState extends State<TadabburApp> {
       secondary: Color(0xFF00695C),
       onSecondary: Colors.white,
       surface: Colors.white,
-      onSurface: Colors.teal,
+      onSurface: Color(0xFF222222),
       error: Colors.red,
       onError: Colors.white,
     ),
@@ -210,7 +214,7 @@ class _TadabburAppState extends State<TadabburApp> {
       secondary: Colors.tealAccent,
       onSecondary: Colors.black,
       surface: Color(0xFF1E1E1E),
-      onSurface: Colors.teal[200]!,
+      onSurface: Color(0xFFE0E0E0),
       error: Colors.redAccent,
       onError: Colors.black,
     ),
@@ -246,11 +250,7 @@ class _TadabburAppState extends State<TadabburApp> {
         theme: _lightTheme,
         darkTheme: _darkTheme,
         themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-        home: const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
+        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
 
@@ -264,7 +264,9 @@ class _TadabburAppState extends State<TadabburApp> {
             child: Padding(
               padding: const EdgeInsets.all(24.0),
               child: SelectableText(
-                'Erreur critique d\'initialisation.\n\n${widget.initError}\n\nEssayez de redémarrer l\'application.',
+                kDebugMode
+                    ? 'Erreur d\'affichage.\n\n${widget.initError}\n\n${widget.initError}'
+                    : 'Une erreur est survenue. Redémarrez l\'application.',
                 style: const TextStyle(color: Colors.red, fontSize: 16),
                 textAlign: TextAlign.center,
               ),

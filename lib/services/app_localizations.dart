@@ -12,6 +12,7 @@ class AppLocalizations {
 
       // Journal Screen
       'journalTitle': 'Méditation',
+      'meditate': 'Méditer ce verset',
       'whatStruckMe': 'Ce qui m\'a marqué',
       'howIdentify': 'Comment je m\'y identifie',
       'myDuaa': 'Mon du\'a (invocation)',
@@ -63,7 +64,7 @@ class AppLocalizations {
       'allDataDeleted': '🗑️ Toutes les données ont été supprimées',
       'about': '📱 À propos',
       'appName': 'Tadabbur Daily',
-      'version': 'Version 1.0.1',
+      'version': 'Version 1.1.0',
       'verseSource': 'Source des versets',
       'verseSourceAPI': 'API Al-Quran Cloud',
 
@@ -88,6 +89,7 @@ class AppLocalizations {
 
       // Journal Screen
       'journalTitle': 'Meditation',
+      'meditate': 'Reflect on this verse',
       'whatStruckMe': 'What struck me',
       'howIdentify': 'How I identify with it',
       'myDuaa': 'My du\'a (invocation)',
@@ -139,7 +141,7 @@ class AppLocalizations {
       'allDataDeleted': '🗑️ All data has been deleted',
       'about': '📱 About',
       'appName': 'Tadabbur Daily',
-      'version': 'Version 1.0.1',
+      'version': 'Version 1.1.0',
       'verseSource': 'Verse source',
       'verseSourceAPI': 'API Al-Quran Cloud',
 

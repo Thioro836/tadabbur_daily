@@ -1,10 +1,10 @@
-import 'dart:convert';
+
 import 'dart:math';
-import 'package:http/http.dart' as http;
 import 'package:tadabbur_daily/models/verse.dart';
+import 'package:tadabbur_daily/services/local_quran.dart';
 
 class QuranService {
-  static const String _baseUrl = 'https://api.alquran.cloud/v1';
+
   static const int _totalVerses = 6236;
 
   // Nombre de versets par sourate (114 sourates)
@@ -269,54 +269,9 @@ class QuranService {
     return fetchVerseByNumber(globalNumber, language: language);
   }
 
-  // Récupère un verset par son numéro global
-  Future<Verse> fetchVerseByNumber(
-    int verseNumber, {
-    String language = 'fr',
-  }) async {
-    final String translationEdition = language == 'fr'
-        ? 'fr.hamidullah'
-        : 'en.sahih';
-
-    final url = Uri.parse(
-      '$_baseUrl/ayah/$verseNumber/editions/quran-uthmani,$translationEdition,ar.alafasy',
-    );
-
-    final response = await http.get(url);
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final List ayahs = data['data'];
-
-      if (ayahs.length < 3) {
-        throw Exception('Réponse API incomplète');
-      }
-      String arabicText = ayahs[0]['text'];
-      final int verseInSurah = ayahs[0]['numberInSurah'];
-      final int surahNum = ayahs[0]['surah']['number'];
-      final String? audioUrl = ayahs[2]['audio'];
-
-      if (verseInSurah == 1 && surahNum != 1 && surahNum != 9) {
-        arabicText = arabicText.replaceFirst(
-          'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ',
-          '',
-        );
-      }
-
-      return Verse(
-        arabicText: arabicText,
-        translation: ayahs[1]['text'],
-        surahNumber: surahNum,
-        surahNameArabic: ayahs[0]['surah']['name'],
-        surahNameEnglish: ayahs[0]['surah']['englishName'],
-        verseNumber: verseInSurah,
-        globalVerseNumber: ayahs[0]['number'],
-        audioUrl: audioUrl,
-      );
-    } else {
-      throw Exception('Erreur lors du chargement du verset');
-    }
-  }
+  // Récupère un verset en local 
+  Future<Verse> fetchVerseByNumber(int verseNumber, {String language = 'fr'}) =>
+    LocalQuran.verse(verseNumber, language);
 
   // Récupère le verset du jour depuis l'API
   Future<Verse> fetchRandomVerse({String language = 'fr'}) async {

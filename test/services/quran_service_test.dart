@@ -2,69 +2,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tadabbur_daily/services/quran_service.dart';
 
 void main() {
-  group('QuranService Unit Tests', () {
-    late QuranService quranService;
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final service = QuranService();
 
-    setUp(() {
-      quranService = QuranService();
-    });
+  test('il y a 114 sourates et 6236 versets', () {
+    expect(QuranService.versesPerSurah, hasLength(114));
+    expect(QuranService.surahNamesArabic, hasLength(114));
+    expect(QuranService.versesPerSurah.reduce((a, b) => a + b), 6236);
+  });
 
-    test('QuranService should be instantiable', () {
-      expect(quranService, isNotNull);
-    });
+  test('fetchVerseFromSurah reste dans la sourate demandée', () async {
+    for (final sura in [1, 2, 114]) {
+      final v = await service.fetchVerseFromSurah(surahNumber: sura);
+      expect(v.surahNumber, sura);
+      expect(v.verseNumber,
+          inInclusiveRange(1, QuranService.versesPerSurah[sura - 1]));
+    }
+  });
 
-    test('QuranService should have fetchRandomVerse method', () {
-      expect(quranService.fetchRandomVerse, isNotNull);
-    });
+  test('fetchRandomVerse renvoie un verset complet', () async {
+    final v = await service.fetchRandomVerse(language: 'en');
+    expect(v.globalVerseNumber, inInclusiveRange(1, 6236));
+    expect(v.arabicText, isNotEmpty);
+    expect(v.translation, isNotEmpty);
+  });
 
-    test('QuranService should have proper initialization', () {
-      expect(quranService.runtimeType.toString(), 'QuranService');
-    });
-
-    test('QuranService default language is French', () {
-      // Test that French is a supported language
-      final supportedLanguages = ['fr', 'en'];
-      expect(supportedLanguages.contains('fr'), true);
-    });
-
-    test('QuranService supports both French and English', () {
-      final supportedLanguages = ['fr', 'en'];
-      expect(supportedLanguages.length, 2);
-      expect(supportedLanguages.contains('fr'), true);
-      expect(supportedLanguages.contains('en'), true);
-    });
-
-    test('QuranService API endpoint is valid', () {
-      const apiUrl = 'http://api.alquran.cloud/v1/random';
-      expect(apiUrl.isNotEmpty, true);
-      expect(apiUrl.startsWith('http'), true);
-    });
-
-    test('QuranService can construct API URL with French', () {
-      const baseUrl = 'http://api.alquran.cloud/v1/random';
-      const lang = 'fr';
-      const expectedFragment = 'fr_sahih';
-
-      expect(expectedFragment.contains(lang), true);
-    });
-
-    test('QuranService can construct API URL with English', () {
-      const baseUrl = 'http://api.alquran.cloud/v1/random';
-      const lang = 'en';
-      const expectedFragment = 'en_sahih';
-
-      expect(expectedFragment.contains(lang), true);
-    });
-
-    test('QuranService Verse fields validation', () {
-      // Test that expected Verse fields exist
-      final expectedFields = [
-        'arabicText',
-        'translation',
-        'surah',
-        'globalVerseNumber',
-      ];
-      expect(expectedFields.length, 4);
-    });
+  test('changer de langue garde le même verset', () async {
+    final fr = await service.fetchSpecificVerse(262);
+    final en = await service.fetchSpecificVerse(262, language: 'en');
+    expect(en.verseNumber, fr.verseNumber);
+    expect(en.translation, isNot(fr.translation));
   });
 }

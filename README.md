@@ -1,50 +1,35 @@
 # 🌙 Tadabbur Daily
 
-**Application de méditation quotidienne du Coran avec journal de réflexion et audio des versets**
+**Méditation quotidienne du Coran avec tafsir, journal de réflexion et audio**
 
-Une application Flutter conçue pour vous aider à méditer et réfléchir sur les versets du Coran chaque jour, avec journal personnel et notifications quotidiennes.
+Application Flutter pour méditer un verset chaque jour, avec journal personnel et rappels quotidiens.
 
-## ✨ Features
+## ✨ Fonctionnalités
 
-- 📖 **Verset Aléatoire Quotidien** - Accédez à un nouveau verset chaque jour via l'API Al-Quran Cloud
-- � **Recherche par Sourate** - Choisissez parmi les 114 sourates
-- �🔊 **Audio des Versets** - Écoutez les récitations (Mishary Alafasy)
-- 📝 **Journal de Réflexion** - Enregistrez vos pensées avec 3 catégories:
-  - Ce qui m'a marqué
-  - Comment je m'y identifie
-  - Mon du'a (invocation)
-- 🔥 **Statistiques** - Streak, total, graphique hebdomadaire (fl_chart)
-- 📅 **Historique par mois** - Entrées regroupées avec sections repliables
-- ⭐ **Favoris** - Sauvegardez vos versets préférés
-- � **Partage** - Partagez un verset (mobile) ou copiez-le (desktop/web)
-- �🔔 **Notifications** - Rappels quotidiens configurables
-- 🌓 **Thème Sombre/Clair** - Interface adaptée à vos préférences
-- 🌐 **Multilingue** - Support FR/EN avec polices Amiri pour l'arabe
-- 💾 **Stockage Local** - Toutes vos données sauvegardées localement avec Hive
-- 🗂️ **Gestion des données** - Export JSON, nettoyage automatique (+90j), suppression totale
-- 🎨 **Splash Screen** - Écran de démarrage personnalisé
-
-## 📋 Prerequisites
-
-- Flutter 3.11.1 ou supérieur
-- Dart SDK 3.11.1
-- Android SDK (pour build Android)
-- Xcode (pour build iOS)
-- Node.js (optionnel, pour deployment web)
+- 📖 **Verset du jour**, avec choix parmi les 114 sourates
+- ✈️ **Lecture hors ligne** : texte arabe, traductions FR/EN, notes et tafsir français embarqués
+- 📚 **Tafsir** : Al-Mukhtasar en français dans l'application (mode FR), lien vers Quran.com
+- 🔖 **Notes de traduction**, avec appels de note discrets
+- 🔊 **Audio** (Mishary Alafasy), connexion nécessaire
+- 📝 **Journal** : ce qui m'a marqué, comment je m'y identifie, mon du'a
+- 👁️ **Écran de relecture** d'une méditation, séparé de la modification
+- 🔥 **Statistiques** : série, total, graphique sur 7 jours, historique par mois
+- ⭐ **Favoris groupés par sourate**, retrait par glissement avec annulation
+- 🔗 **Partage**, 🔔 **notifications**, 🌓 **thème clair/sombre**, 🌐 **FR/EN**
+- 💾 **Données locales** (Hive), export PDF, nettoyage (+90 jours), suppression totale
 
 ## 🚀 Installation
 
-### 1. Cloner et installer les dépendances
+Prérequis : Flutter 3.11.1 ou supérieur, Android SDK ou Xcode.
 
 ```bash
 git clone <repository-url>
 cd tadabbur_daily
 flutter pub get
+flutter run
 ```
 
-### 2. Configuration Android
-
-Pour la signature de la release, créer `android/key.properties`:
+Signature Android : créer `android/key.properties` (ne jamais le commiter).
 
 ```properties
 keyAlias=my-key-alias
@@ -53,176 +38,67 @@ storeFile=key.jks
 storePassword=***
 ```
 
-### 3. Lancer l'app en développement
+## 📥 Données embarquées
+
+Les fichiers de `assets/` sont versionnés. Pour les actualiser avant une publication :
 
 ```bash
-flutter run
+dart run tool/download_quran.dart    # assets/quran/
+dart run tool/download_tafsir.dart   # assets/tafsir/fr/
 ```
+
+`download_quran.dart` lit les noms des sourates dans `tool/surahs_api.json`
+(réponse de `https://api.alquran.cloud/v1/surah`). Résultat attendu : 6236 versets.
+
+## 📜 Sources et conditions
+
+Texte tiré de [QuranEnc.com](https://quranenc.com) :
+
+- Traduction française : Muhammad Hamidullah, version 1.0.5
+- Traduction anglaise : Saheeh International (`english_saheeh`), version à compléter
+- Tafsir : traduction française d'Al-Mukhtasar, Centre d'études coraniques (Tafsir), version 1.0.0
+
+Audio : Al Quran Cloud (Mishary Alafasy).
+
+Conditions : texte intégral et non modifié, source et version affichées, contenu gratuit,
+dernière version reprise avant chaque publication.
 
 ## 🏗️ Architecture
 
 ```
 lib/
-├── main.dart                 # Point d'entrée + ThemeData + Navigation 4 onglets
-├── models/
-│   ├── verse.dart           # Modèle Verse (avec audioUrl)
-│   └── journal_entry.dart   # Modèle JournalEntry (avec copyWith)
-├── screens/
-│   ├── home_screen.dart     # Verset du jour + audio + recherche sourate
-│   ├── dashboard_screen.dart # Stats, chart hebdo, historique par mois
-│   ├── journal_screen.dart  # Édition du journal (3 champs)
-│   ├── favorites_screen.dart# Liste des favoris
-│   └── settings_screen.dart # Paramètres + gestion des données
-└── services/
-    ├── quran_service.dart       # Appels API Al-Quran Cloud
-    ├── storage_service.dart     # Stockage local (Hive) + export/nettoyage
-    └── notification_service.dart# Notifications locales
+├── main.dart
+├── models/            # verse.dart, journal_entry.dart
+├── screens/           # home, dashboard, journal, entry_view, favorites, settings
+├── services/          # quran, local_quran, tafsir, storage, notification, export, language_provider
+├── utils/format.dart  # dates et langue
+└── widgets/           # french_tafsir_section, translation_notes, translation_text
+assets/
+├── quran/             # 1.json à 114.json + surahs.json
+└── tafsir/fr/         # 1.json à 114.json
+tool/                  # scripts de téléchargement
 ```
 
-## 📦 Dépendances Principales
+## 📦 Dépendances principales
 
-- **flutter** - Framework UI
-- **hive_flutter** - Stockage local persistant
-- **google_fonts** - Polices personnalisées (Amiri, Poppins)
-- **http** - Appels API ReSTful
-- **flutter_local_notifications** - Notifications du système
-- **just_audio** - Lecture audio des versets
-- **timezone** - Gestion des fuseaux horaires
-- **share_plus** - Partage natif (mobile) / Presse-papier (desktop)
-- **fl_chart** - Graphique hebdomadaire
-- **flutter_native_splash** - Splash screen personnalisé
-- **flutter_launcher_icons** - Icône de l'app
+hive_flutter, google_fonts, just_audio, flutter_local_notifications, timezone,
+share_plus, url_launcher, fl_chart, shimmer, http (scripts).
 
-## 🔔 Configuration des Notifications
-
-Les notifications sont automatiquement configurées au démarrage avec un rappel quotidien à **08:00**.
-
-**Permissions requises:**
-
-- Android: `POST_NOTIFICATIONS` (Android 13+)
-- iOS: Permission à l'installation
-
-## 🌐 API Utilisée
-
-**Al-Quran Cloud API** (`https://api.alquran.cloud/v1`)
-
-- Édition Quran: `quran-uthmani`
-- Traductions: `fr.hamidullah`, `en.sahih`
-- Audio: `ar.alafasy`
-- Aucune clé API requise ✅
-
-## 📱 Build & Deployment
-
-### Android APK
-
-```bash
-flutter build apk --release
-# Sortie: build/app/release/app-release.apk
-```
-
-### Android App Bundle (Google Play)
-
-```bash
-flutter build appbundle --release
-# Sortie: build/app/release/app-release.aab
-```
-
-### iOS
-
-```bash
-flutter build ios --release
-# Puis ouvrir dans Xcode: ios/Runner.xcworkspace
-```
-
-### Web
-
-```bash
-flutter build web --release
-# Sortie: build/web/ (prêt pour deployment)
-```
-
-### Vérifications Pré-Deployment
-
-```bash
-# Analyser le code
-flutter analyze
-
-# Tester la compilation web
-flutter build web --release
-
-# Vérifier les versions
-flutter --version
-flutter doctor
-```
-
-## 🏅 État du Projet
-
-✅ Code compilé avec succès  
-✅ 89 tests passent (unitaires + intégration + widgets)  
-✅ Toutes permissions Android ajoutées  
-✅ Configuration iOS complète  
-✅ Build AAB automatisé via GitHub Actions  
-✅ Signature release configurée (keystore)  
-✅ Prêt pour publication Google Play Store
-
-## 🛠️ Développement
-
-### Format le code Dart
-
-```bash
-flutter format lib/
-```
-
-### Analyser les erreurs/warnings
+## 🧪 Qualité
 
 ```bash
 flutter analyze
+flutter test
+dart format lib test tool
 ```
 
-### Nettoyer et reconstruire
+## 📱 Build
 
 ```bash
-flutter clean
-flutter pub get
-flutter run
+flutter build appbundle --release   # Google Play
+flutter build ios --release         # puis Xcode : ios/Runner.xcworkspace
 ```
 
-## 📊 Structure de Données
+## 📝 Licence
 
-### Hive Storage
-
-- **Clés de journal**: `YYYY-MM-DD_<globalVerseNumber>` → Map de réflexions (plusieurs méditations/jour)
-- **Clé favoris**: `fav_<global_verse_number>`
-- **Clé verset du jour**: `daily_verse` (cache quotidien avec date + langue)
-- **Clé langue**: `selected_language` (FR/EN)
-- **Clé notifications**: `notifications_enabled`
-- **Clé thème**: `dark_mode_enabled`
-
-## 🎨 Thèmes
-
-**Thème Clair (Light)**
-
-- Primary: Teal
-- Secondary: Dark Teal
-- Background: Light Teal
-
-**Thème Sombre (Dark)**
-
-- Primary: Light Teal
-- Secondary: Cyan
-- Background: Dark Gray
-
-## 📝 License
-
-Propriétaire - Tous droits réservés
-
-## 🤝 Support
-
-Pour les bugs ou features demandes, veuillez ouvrir une issue dans le dépôt.
-
-## 📚 Ressources
-
-- [Flutter Documentation](https://docs.flutter.dev/)
-- [Al-Quran Cloud API](https://alquran.cloud/api)
-- [Hive Documentation](https://docs.hivedb.dev/)
-- [Flutter Local Notifications](https://pub.dev/packages/flutter_local_notifications)
+Code propriétaire, tous droits réservés. Les textes restent soumis aux conditions de leurs sources.

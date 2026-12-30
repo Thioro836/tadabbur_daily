@@ -117,7 +117,7 @@ class _JournalScreenState extends State<JournalScreen> {
               ),
               SizedBox(height: 20),
               if (!widget.readOnly)
-                ElevatedButton(
+                FilledButton(
                   onPressed: () async {
                     final date =
                         widget.initialDate ??
